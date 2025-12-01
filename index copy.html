@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WebAR Experience - FINAL No-Scroll Guarantee</title>
+  <title>WebAR Experience - FINAL with Tap to Start</title>
 
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
 
@@ -14,9 +14,8 @@
     /* ---------------------- BASE STYLES - FINAL NO-SCROLL GUARANTEE ---------------------- */
     
     html {
-      /* Ensure the background is black to hide any momentary white flash */
       background: black;
-      height: 100%; /* Height handled by position:fixed */
+      height: 100%;
     }
     
     html, body {
@@ -24,11 +23,10 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      /* CRITICAL FIX: Forces the entire document to be static, preventing scroll */
       position: fixed; 
       top: 0;
       left: 0;
-      overflow: hidden; /* Redundant but good to keep */
+      overflow: hidden;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
@@ -68,6 +66,25 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* ---------------------- START BUTTON STYLES ---------------------- */
+    #start-button {
+      background-color: #4cff4c;
+      color: black;
+      font-weight: bold;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1em;
+      margin-top: 25px;
+      box-shadow: 0 4px 10px rgba(76, 255, 76, 0.5);
+      transition: all 0.2s ease;
+    }
+    #start-button:hover {
+      background-color: #66ff66;
+      transform: translateY(-1px);
+    }
+    
     /* ---------------------- 2. SCANNER OVERLAY (Minimal Viewfinder) ---------------------- */
     #scanner-overlay {
       position: fixed;
@@ -131,8 +148,9 @@
 
   <div id="loading-screen">
     <div class="spinner"></div>
-    <div style="font-size: 1.2em;">**Loading AR Experience...**</div>
-    <small style="opacity:0.6; margin-top:6px;">Waiting for camera access...</small>
+    <div style="font-size: 1.2em;">VICTOR OBOT x POPCENTRAL</div>
+    <small style="opacity:0.6; margin-top:6px;">Allow camera access and tap start.</small>
+    <button id="start-button">Tap to Start</button>
   </div>
 
   <div id="scan-hint">
@@ -160,6 +178,12 @@
              muted
              loop>
       </video>
+      <audio id="audioSong" src="assets/videos/Joha.mp3" 
+             preload="auto"
+             playsinline
+             webkit-playsinline
+             loop>
+      </audio>
     </a-assets>
 
     <a-entity mindar-image-target="targetIndex: 0">
@@ -175,41 +199,68 @@
   </a-scene>
 
   <script>
+    let savedTime = 0;
+
     const loadingScreen = document.getElementById("loading-screen");
+    const startButton = document.getElementById("start-button"); // New variable
     const scanText = document.getElementById("scan-text");
     const targetPreview = document.getElementById("target-preview");
     const scannerOverlay = document.getElementById("scanner-overlay");
     const video = document.getElementById("video101");
+    const audioSong = document.getElementById("audioSong");
     const scene = document.querySelector("a-scene");
 
-    // CRITICAL JAVASCRIPT FIX: We remove the complex height calculation 
-    // and rely on the aggressive CSS position: fixed rule.
-    // We only keep the event listeners needed for AR functionality.
+    // --- CRITICAL JAVASCRIPT FIX FOR SCROLLING ---
+    const fixMobileHeight = () => {
+      document.documentElement.style.height = `${window.innerHeight}px`;
+      document.body.style.height = `${window.innerHeight}px`;
+    };
+    window.addEventListener('load', fixMobileHeight);
+    window.addEventListener('resize', fixMobileHeight);
+    // ---------------------------------------------
 
-    // iPhone video unlock fix (Required for iOS)
-    document.body.addEventListener("click", () => {
+    // --- NEW START BUTTON LOGIC (Handles Media Unlock and Hides Loader) ---
+    startButton.addEventListener("click", () => {
+      // 1. Media Unlock: Play and pause to satisfy Autoplay Policy
       video.play().catch(()=>{});
-    }, { once: true });
-
-    // Hide loader when scene is ready
-    scene.addEventListener("renderstart", () => {
+      video.pause(); 
+      audioSong.load();
+      audioSong.play().catch(()=>{});
+      audioSong.pause(); 
+      
+      // 2. Hide Loading Screen
       loadingScreen.style.opacity = "0";
-      setTimeout(() => { loadingScreen.style.display = "none"; }, 500); 
-      video.load();
+      setTimeout(() => { 
+          loadingScreen.style.display = "none";
+          // Start MindAR after hiding loader, though autoStart is already true
+      }, 500); 
+
+      // We remove the old document.body click listener as the button handles media unlock now
     });
 
-    // Target found handler
+    // Hide loader when scene is ready (initial scene load)
+    scene.addEventListener("renderstart", () => {
+        video.load();
+    });
+
+    // Target found handler (START AR VIDEO AND SONG)
     scene.addEventListener("targetFound", () => {
       video.play().catch(()=>{});
-      scanText.innerHTML = "✨ **Content Loaded!** Keep artwork in view.";
+      audioSong.currentTime = savedTime; 
+      audioSong.play().catch(()=>{});
+      
+      scanText.innerHTML = "🎶 Playing: Joha | Keep artwork in view.";
       document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
       targetPreview.style.display = "none";
       scannerOverlay.style.display = "none";
     });
 
-    // Target lost handler
+    // Target lost handler (PAUSE AR VIDEO AND SONG)
     scene.addEventListener("targetLost", () => {
       video.pause();
+      savedTime = audioSong.currentTime;
+      audioSong.pause();
+      
       scanText.innerHTML = "Align the viewfinder with your artwork:";
       document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
       targetPreview.style.display = "block";

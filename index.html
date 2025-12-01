@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WebAR Experience - FINAL AR + Music</title>
+  <title>WebAR Experience - FINAL Filter Dot Switch with Image</title>
 
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
 
@@ -66,6 +66,54 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* ---------------------- START BUTTON STYLES ---------------------- */
+    #start-button {
+      background-color: #4cff4c;
+      color: black;
+      font-weight: bold;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1em;
+      margin-top: 25px;
+      box-shadow: 0 4px 10px rgba(76, 255, 76, 0.5);
+      transition: all 0.2s ease;
+    }
+
+    /* ---------------------- SWITCH DOT STYLES ---------------------- */
+    #switch-dot {
+      position: fixed;
+      bottom: 120px; /* Positioned above the main scan hint */
+      left: 50%;
+      transform: translateX(-50%);
+      width: 50px; /* Slightly larger for image */
+      height: 50px; /* Slightly larger for image */
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3); /* Semi-transparent white */
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      border: 2px solid white;
+      display: flex; /* Use flexbox to center the image */
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      z-index: 10;
+      display: none; /* Initially hidden */
+      overflow: hidden; /* Hide overflow for the image */
+      transition: background-color 0.2s;
+    }
+    #switch-dot:hover {
+      background: rgba(255, 255, 255, 0.5);
+    }
+    /* Style for the image inside the switch dot */
+    #switch-preview-img {
+      width: 100%; /* Make image fill the dot */
+      height: 100%;
+      object-fit: cover; /* Cover the area, cropping if necessary */
+      border-radius: 50%; /* Keep image circular */
+    }
+    
     /* ---------------------- 2. SCANNER OVERLAY (Minimal Viewfinder) ---------------------- */
     #scanner-overlay {
       position: fixed;
@@ -129,13 +177,18 @@
 
   <div id="loading-screen">
     <div class="spinner"></div>
-    <div style="font-size: 1.2em;">**Loading AR Experience...**</div>
-    <small style="opacity:0.6; margin-top:6px;">Waiting for camera access...</small>
+    <div style="font-size: 1.2em;">VICTOR OBOT x POPCENTRAL</div>
+    <small style="opacity:0.6; margin-top:6px;">Allow camera access and tap start.</small>
+    <button id="start-button">Tap to Start</button>
   </div>
 
   <div id="scan-hint">
     <span id="scan-text">Align the viewfinder with your artwork:</span>
     <img id="target-preview" src="assets/mind/targets1.jpg" alt="Target Preview">
+  </div>
+  
+  <div id="switch-dot">
+    <img id="switch-preview-img" src="assets/mind/targets2.jpg" alt="Switch Filter">
   </div>
 
   <div id="scanner-overlay"></div>
@@ -150,20 +203,10 @@
     ar-modes="immersive-ar">
 
     <a-assets>
-      <video id="video101" src="assets/videos/video101.mp4" 
-             preload="auto"
-             playsinline
-             webkit-playsinline
-             autoplay
-             muted
-             loop>
-      </video>
-      <audio id="audioSong" src="assets/videos/Joha.mp3" 
-             preload="auto"
-             playsinline
-             webkit-playsinline
-             loop>
-      </audio>
+      <video id="video101" src="assets/videos/video101.mp4" preload="auto" playsinline webkit-playsinline autoplay muted loop></video>
+      <video id="video102" src="assets/videos/video102.mp4" preload="auto" playsinline webkit-playsinline autoplay muted loop></video>
+      
+      <audio id="audioSong" src="assets/videos/Joha.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
     </a-assets>
 
     <a-entity mindar-image-target="targetIndex: 0">
@@ -171,7 +214,8 @@
         src="#video101"
         width="1" 
         height="1"
-        position="0 0 0">
+        position="0 0 0"
+        id="ar-video-plane">
       </a-video>
     </a-entity>
 
@@ -179,15 +223,28 @@
   </a-scene>
 
   <script>
-    // Global variable to store song playback time
+    // --- State Variables ---
     let savedTime = 0;
+    let currentExperienceIndex = 0; // 0 for Joha, 1 for Essence
+    
+    // Define the content data for switching
+    const experienceData = [
+      { index: 0, song: 'Joha.mp3', title: 'Joha', videoId: 'video101', targetImg: 'targets1.jpg' },
+      { index: 1, song: 'Essesnce.mp3', title: 'Essence', videoId: 'video102', targetImg: 'targets2.jpg' } 
+    ];
 
+    // --- DOM Elements ---
     const loadingScreen = document.getElementById("loading-screen");
+    const startButton = document.getElementById("start-button");
+    const switchDot = document.getElementById("switch-dot");
+    const switchPreviewImg = document.getElementById("switch-preview-img"); // NEW: Image inside the dot
     const scanText = document.getElementById("scan-text");
     const targetPreview = document.getElementById("target-preview");
     const scannerOverlay = document.getElementById("scanner-overlay");
-    const video = document.getElementById("video101"); // Your AR video element
-    const audioSong = document.getElementById("audioSong"); // Your music element
+    const arVideoPlane = document.getElementById("ar-video-plane"); 
+    const video101 = document.getElementById("video101");
+    const video102 = document.getElementById("video102");
+    const audioSong = document.getElementById("audioSong");
     const scene = document.querySelector("a-scene");
 
     // --- CRITICAL JAVASCRIPT FIX FOR SCROLLING ---
@@ -199,55 +256,95 @@
     window.addEventListener('resize', fixMobileHeight);
     // ---------------------------------------------
 
-    // Audio/Video Unlock Fix (Required for iOS/Android media policy)
-    document.body.addEventListener("click", () => {
-      // Unmute/play the AR video content
-      video.play().catch(()=>{});
-      video.pause(); // Pause immediately so it only plays when the marker is seen
+    // --- CORE SWITCHING LOGIC ---
+    const switchExperience = () => {
+      // 1. Pause all media and reset time for the experience being left
+      audioSong.pause();
+      video101.pause();
+      video102.pause();
+      savedTime = 0; // Reset saved time when switching filter
 
-      // Preload and prepare the song
+      // 2. Cycle the index
+      currentExperienceIndex = 1 - currentExperienceIndex;
+      const data = experienceData[currentExperienceIndex]; // Currently active filter
+      const nextData = experienceData[1 - currentExperienceIndex]; // Filter to switch TO
+
+      // 3. Update the AR video source and audio source
+      arVideoPlane.setAttribute('src', `#${data.videoId}`);
+      audioSong.setAttribute('src', `assets/videos/${data.song}`);
+      audioSong.load(); // Load the new song file
+
+      // 4. Update UI prompt: targetPreview image (for scan hint) and switch dot image (for next filter)
+      targetPreview.setAttribute('src', `assets/mind/${data.targetImg}`); // Main preview shows active filter's target
+      switchPreviewImg.setAttribute('src', `assets/mind/${nextData.targetImg}`); // Dot shows NEXT filter's target
+      scanText.innerHTML = `Filter set to **${data.title}**. Align the viewfinder with your artwork:`;
+    };
+
+    // --- START BUTTON LOGIC (Handles Media Unlock and Hides Loader) ---
+    startButton.addEventListener("click", () => {
+      // 1. Media Unlock: Play and pause to satisfy Autoplay Policy
+      video101.play().catch(()=>{});
+      video101.pause(); 
+      video102.play().catch(()=>{});
+      video102.pause(); 
       audioSong.load();
       audioSong.play().catch(()=>{});
-      audioSong.pause(); // Pause immediately so it only plays when the marker is seen
-    }, { once: true });
-
-    // Hide loader when scene is ready
-    scene.addEventListener("renderstart", () => {
+      audioSong.pause(); 
+      
+      // 2. Hide Loading Screen
       loadingScreen.style.opacity = "0";
-      setTimeout(() => { loadingScreen.style.display = "none"; }, 500); 
+      setTimeout(() => { 
+          loadingScreen.style.display = "none";
+          switchDot.style.display = 'flex'; // Show the switch button (using flex to center image)
+      }, 500); 
     });
 
+    // Initial setup on scene render (after MindAR is ready)
+    scene.addEventListener("renderstart", () => {
+        video101.load();
+        video102.load();
+        // Set the initial switch dot image to the *next* filter (Essence)
+        switchPreviewImg.setAttribute('src', `assets/mind/${experienceData[1].targetImg}`); 
+        // Set the initial scan hint target preview to the *current* filter (Joha)
+        targetPreview.setAttribute('src', `assets/mind/${experienceData[0].targetImg}`);
+    });
+    
+    // --- AR TRACKING HANDLERS ---
+    
     // Target found handler (START AR VIDEO AND SONG)
     scene.addEventListener("targetFound", () => {
-      // 1. Start Visual AR Content (if not muted, it will play)
-      video.play().catch(()=>{});
+      const currentVideo = document.getElementById(experienceData[currentExperienceIndex].videoId);
 
-      // 2. Start Music
-      audioSong.currentTime = savedTime; // Restore saved position
+      // Start AR Video and Music from saved position
+      currentVideo.play().catch(()=>{});
+      audioSong.currentTime = savedTime; 
       audioSong.play().catch(()=>{});
       
-      // 3. Update UI
-      scanText.innerHTML = "🎶 **Playing: Joha** | Keep artwork in view.";
+      // Update UI
+      scanText.innerHTML = `🎶 Playing: ${experienceData[currentExperienceIndex].title} | Keep artwork in view.`;
       document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
-      targetPreview.style.display = "none";
+      targetPreview.style.display = "none"; // Hide main preview when content is found
       scannerOverlay.style.display = "none";
     });
 
     // Target lost handler (PAUSE AR VIDEO AND SONG)
     scene.addEventListener("targetLost", () => {
-      // 1. Pause Visual AR Content
-      video.pause();
-
-      // 2. Pause Music
-      savedTime = audioSong.currentTime; // Save current position
+      const currentVideo = document.getElementById(experienceData[currentExperienceIndex].videoId);
+      
+      // Pause AR Video and Music
+      currentVideo.pause();
+      savedTime = audioSong.currentTime;
       audioSong.pause();
       
-      // 3. Update UI
+      // Update UI
       scanText.innerHTML = "Align the viewfinder with your artwork:";
       document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
-      targetPreview.style.display = "block";
+      targetPreview.style.display = "block"; // Show main preview when content is lost
       scannerOverlay.style.display = "block";
     });
+
+    // Attach Switch Dot Listener
+    switchDot.addEventListener("click", switchExperience);
   </script>
 
 </body>
