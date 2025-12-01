@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WebAR Experience - FINAL Dual Target + Filter Switch</title>
+  <title>WebAR Experience - FINAL Single Target Filter Switch</title>
 
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
@@ -11,7 +11,6 @@
   
   <style>
     /* ---------------------- BASE STYLES - FINAL NO-SCROLL GUARANTEE ---------------------- */
-    
     html { background: black; height: 100%; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
@@ -94,7 +93,7 @@
   <div id="scanner-overlay"></div>
 
   <a-scene
-    mindar-image="imageTargetSrc: assets/mind/targets.mind; autoStart: true; missTolerance: 1;" 
+    mindar-image="imageTargetSrc: assets/mind/targets1.mind; autoStart: true; missTolerance: 1;" 
     embedded
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: true"
@@ -110,12 +109,14 @@
       <audio id="audioEssence" src="assets/videos/Essesnce.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
     </a-assets>
 
-    <a-entity mindar-image-target="targetIndex: 0" id="target-joha" visible="false">
-      <a-video src="#video101" width="1" height="1" position="0 0 0" id="video-plane-0"></a-video>
-    </a-entity>
-    
-    <a-entity mindar-image-target="targetIndex: 1" id="target-essence" visible="false">
-      <a-video src="#video102" width="1" height="1" position="0 0 0" id="video-plane-1"></a-video>
+    <a-entity mindar-image-target="targetIndex: 0" id="target-joha-essence">
+      <a-video
+        src="#video101"
+        width="1" 
+        height="1"
+        position="0 0 0"
+        id="ar-video-plane">
+      </a-video>
     </a-entity>
 
     <a-camera look-controls="enabled: false"></a-camera>
@@ -123,34 +124,28 @@
 
   <script>
     // --- State Variables ---
-    let savedTimeJoha = 0;
-    let savedTimeEssence = 0;
-    let currentFilterIndex = 0; // 0: Joha, 1: Essence
+    let savedTime = 0; // This stores the current song's saved time
+    let currentExperienceIndex = 0; // 0 for Asake/Joha, 1 for Wizkid/Essence
     
-    // Define the AR/Media/UI mappings
-    const mediaData = {
-        0: { audio: 'audioJoha', video: 'video101', title: 'Joha', img: 'targets1.jpg', savedTime: 'savedTimeJoha' },
-        1: { audio: 'audioEssence', video: 'video102', title: 'Essence', img: 'targets2.jpg', savedTime: 'savedTimeEssence' }
-    };
+    // Define the content data for switching
+    const experienceData = [
+      { index: 0, song: 'Joha.mp3', title: 'Asake (Joha)', videoId: 'video101', targetImg: 'targets1.jpg' },
+      { index: 1, song: 'Essesnce.mp3', title: 'Wizkid (Essence)', videoId: 'video102', targetImg: 'targets2.jpg' } 
+    ];
 
     // --- DOM Elements ---
     const loadingScreen = document.getElementById("loading-screen");
     const startButton = document.getElementById("start-button");
     const switchDot = document.getElementById("switch-dot");
-    const switchPreviewImg = document.getElementById("switch-preview-img");
+    const switchPreviewImg = document.getElementById("switch-preview-img"); 
     const scanText = document.getElementById("scan-text");
     const targetPreview = document.getElementById("target-preview");
     const scannerOverlay = document.getElementById("scanner-overlay");
-    
-    // Media and Entity elements
-    const audioJoha = document.getElementById("audioJoha");
-    const audioEssence = document.getElementById("audioEssence");
+    const arVideoPlane = document.getElementById("ar-video-plane"); // The video plane inside the AR entity
     const video101 = document.getElementById("video101");
     const video102 = document.getElementById("video102");
-    const videoPlane0 = document.getElementById("video-plane-0");
-    const videoPlane1 = document.getElementById("video-plane-1");
-    const targetJohaEntity = document.getElementById("target-joha");
-    const targetEssenceEntity = document.getElementById("target-essence");
+    const audioJoha = document.getElementById("audioJoha"); // Still load both, but only one is active at a time
+    const audioEssence = document.getElementById("audioEssence");
     const scene = document.querySelector("a-scene");
 
     // --- CRITICAL JAVASCRIPT FIX FOR SCROLLING ---
@@ -161,100 +156,67 @@
     window.addEventListener('load', fixMobileHeight);
     window.addEventListener('resize', fixMobileHeight);
     // ---------------------------------------------
-    
-    // --- CORE MEDIA CONTROL ---
 
-    const startMedia = (targetIndex) => {
-      // Get data for the specific filter that is CURRENTLY ACTIVE
-      const filterData = mediaData[currentFilterIndex]; 
-      const audioElement = document.getElementById(filterData.audio);
-      const videoElement = document.getElementById(filterData.video);
+    // --- CORE SWITCHING LOGIC ---
+    const switchExperience = () => {
+      // 1. Pause current media and save time for the filter being left
+      const currentAudio = currentExperienceIndex === 0 ? audioJoha : audioEssence;
+      currentAudio.pause();
+      savedTime = currentAudio.currentTime; // Save the time of the song that was just playing
       
-      // Determine which AR entity is currently being tracked (0 or 1)
-      const currentTargetEntity = targetIndex === 0 ? targetJohaEntity : targetEssenceEntity;
-      const otherTargetEntity = targetIndex === 0 ? targetEssenceEntity : targetJohaEntity;
+      // 2. Cycle the index
+      currentExperienceIndex = 1 - currentExperienceIndex;
+      const data = experienceData[currentExperienceIndex]; // Filter to switch TO (will be the new active filter)
+      const nextData = experienceData[1 - currentExperienceIndex]; // Filter to show on button (will be the filter we are leaving)
 
-      // Ensure the plane's video source matches the active filter's video
-      const currentVideoPlane = targetIndex === 0 ? videoPlane0 : videoPlane1;
-      currentVideoPlane.setAttribute('src', `#${filterData.video}`);
+      // 3. Update the AR video source and audio source
+      arVideoPlane.setAttribute('src', `#${data.videoId}`);
       
-      // Hide the other AR entity (only one should ever be visible)
-      otherTargetEntity.setAttribute('visible', false);
-      currentTargetEntity.setAttribute('visible', true);
-      
-      // Stop the other song if it was playing (critical for simultaneous tracking)
-      const otherAudio = currentFilterIndex === 0 ? audioEssence : audioJoha;
-      if (!otherAudio.paused) {
-          otherAudio.pause();
-          if (currentFilterIndex === 0) savedTimeEssence = otherAudio.currentTime;
-          else savedTimeJoha = otherAudio.currentTime;
-      }
+      // NOTE: We don't change the audio element SRC, we just use the right one in the handlers
 
-      // Resume correct song and video
-      const savedTime = currentFilterIndex === 0 ? savedTimeJoha : savedTimeEssence;
-      audioElement.currentTime = savedTime;
-      videoElement.play().catch(()=>{});
-      audioElement.play().catch(()=>{});
+      // 4. Update UI prompt: targetPreview image and switch dot image
+      targetPreview.setAttribute('src', `assets/mind/${data.targetImg}`); // Main preview shows active filter's target
+      switchPreviewImg.setAttribute('src', `assets/mind/${nextData.targetImg}`); // Dot shows NEXT filter's target
+      scanText.innerHTML = `Filter set to **${data.title}**. Align the viewfinder with your artwork:`;
+    };
+
+    // --- MEDIA PLAYBACK LOGIC ---
+    const startMedia = () => {
+      const data = experienceData[currentExperienceIndex];
+      const currentAudio = currentExperienceIndex === 0 ? audioJoha : audioEssence;
+      const currentVideo = document.getElementById(data.videoId);
+
+      // Stop the other audio just in case
+      const otherAudio = currentExperienceIndex === 0 ? audioEssence : audioJoha;
+      otherAudio.pause();
+
+      // Resume playback
+      currentAudio.currentTime = savedTime; 
+      currentVideo.play().catch(()=>{});
+      currentAudio.play().catch(()=>{});
       
       // Update UI
-      scanText.innerHTML = `🎶 **Playing: ${filterData.title}** | Keep artwork in view.`;
+      scanText.innerHTML = `🎶 **Playing: ${data.title}** | Keep artwork in view.`;
       scannerOverlay.style.display = "none";
       targetPreview.style.display = "none";
     };
 
-    const pauseMedia = (targetIndex) => {
-      const filterData = mediaData[currentFilterIndex];
-      const audioElement = document.getElementById(filterData.audio);
-      const videoElement = document.getElementById(filterData.video);
+    const pauseMedia = () => {
+      const data = experienceData[currentExperienceIndex];
+      const currentAudio = currentExperienceIndex === 0 ? audioJoha : audioEssence;
+      const currentVideo = document.getElementById(data.videoId);
 
       // Save time before pausing
-      if (currentFilterIndex === 0) {
-          savedTimeJoha = audioElement.currentTime;
-      } else {
-          savedTimeEssence = audioElement.currentTime;
-      }
+      savedTime = currentAudio.currentTime;
+      currentVideo.pause();
+      currentAudio.pause();
       
-      // Pause media and hide entity
-      videoElement.pause();
-      audioElement.pause();
-      
-      // Hide the entity related to the target that was just lost
-      if (targetIndex === 0) targetJohaEntity.setAttribute('visible', false);
-      else targetEssenceEntity.setAttribute('visible', false);
-
       // Update UI to default scanning mode
       scanText.innerHTML = "Align the viewfinder with your artwork:";
       scannerOverlay.style.display = "block";
       targetPreview.style.display = "block";
     };
-
-    // --- FILTER SWITCHING LOGIC ---
-    const switchExperience = () => {
-      // 1. Pause current media and save time immediately
-      if (!audioJoha.paused) savedTimeJoha = audioJoha.currentTime;
-      if (!audioEssence.paused) savedTimeEssence = audioEssence.currentTime;
-      audioJoha.pause();
-      audioEssence.pause();
-      video101.pause();
-      video102.pause();
-
-      // 2. Cycle the filter index
-      currentFilterIndex = 1 - currentFilterIndex;
-      const data = mediaData[currentFilterIndex]; // Filter to switch TO
-      const nextData = mediaData[1 - currentFilterIndex]; // Filter to show on button
-
-      // 3. Update UI prompt: targetPreview image (for scan hint) and switch dot image (for next filter)
-      targetPreview.setAttribute('src', `assets/mind/${data.img}`); 
-      switchPreviewImg.setAttribute('src', `assets/mind/${nextData.img}`); 
-      scanText.innerHTML = `Filter set to **${data.title}**. Align the viewfinder with your artwork:`;
-
-      // 4. Reset AR visibility state
-      targetJohaEntity.setAttribute('visible', false);
-      targetEssenceEntity.setAttribute('visible', false);
-      scannerOverlay.style.display = "block";
-      targetPreview.style.display = "block";
-    };
-
+    
     // --- START BUTTON LOGIC (Handles Media Unlock and Hides Loader) ---
     startButton.addEventListener("click", () => {
       // Unlock all media
@@ -277,30 +239,20 @@
         video101.load();
         video102.load();
         // Set initial UI elements
-        switchPreviewImg.setAttribute('src', `assets/mind/${mediaData[1].img}`); 
-        targetPreview.setAttribute('src', `assets/mind/${mediaData[0].img}`);
+        switchPreviewImg.setAttribute('src', `assets/mind/${experienceData[1].targetImg}`); 
+        targetPreview.setAttribute('src', `assets/mind/${experienceData[0].targetImg}`);
     });
     
     // --- AR TRACKING HANDLERS ---
     
     // Target found handler 
-    scene.addEventListener("targetFound", (event) => {
-        const targetIndex = event.detail.index; // 0 or 1
-        
-        // Only start media if the detected target is the one we want to track
-        if (targetIndex === 0 || targetIndex === 1) {
-            startMedia(targetIndex);
-        }
+    scene.addEventListener("targetFound", () => {
+        startMedia();
     });
 
     // Target lost handler
-    scene.addEventListener("targetLost", (event) => {
-        const targetIndex = event.detail.index; // 0 or 1
-        
-        // Pause the media related to the lost target
-        if (targetIndex === 0 || targetIndex === 1) {
-            pauseMedia(targetIndex);
-        }
+    scene.addEventListener("targetLost", () => {
+        pauseMedia();
     });
 
     // Attach Switch Dot Listener
