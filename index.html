@@ -3,173 +3,73 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WebAR Experience - FINAL Filter Dot Switch with Image</title>
+  <title>WebAR Experience - FINAL Dual Target + Filter Switch</title>
 
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
-
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   
   <style>
     /* ---------------------- BASE STYLES - FINAL NO-SCROLL GUARANTEE ---------------------- */
     
-    html {
-      background: black;
-      height: 100%;
-    }
-    
+    html { background: black; height: 100%; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      position: fixed; 
-      top: 0;
-      left: 0;
-      overflow: hidden;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      position: fixed; top: 0; left: 0; overflow: hidden;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
-    a-scene {
-      width: 100vw !important;
-      height: 100vh !important;
-      position: fixed !important;
-      top: 0;
-      left: 0;
-    }
-
+    a-scene { width: 100vw !important; height: 100vh !important; position: fixed !important; top: 0; left: 0; }
+    
     /* ---------------------- 1. LOADING SCREEN ---------------------- */
     #loading-screen {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(0, 0, 0, 0.95);
-      color: white;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 9999;
-      transition: opacity 0.5s ease-out;
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.95); color: white;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9999; transition: opacity 0.5s ease-out;
     }
-
-    .spinner {
-      width: 50px;
-      height: 50px;
-      border: 5px solid rgba(255,255,255,0.2);
-      border-top-color: #4cff4c;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 20px;
-    }
+    .spinner { width: 50px; height: 50px; border: 5px solid rgba(255,255,255,0.2); border-top-color: #4cff4c; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ---------------------- START BUTTON STYLES ---------------------- */
     #start-button {
-      background-color: #4cff4c;
-      color: black;
-      font-weight: bold;
-      padding: 12px 30px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 1.1em;
-      margin-top: 25px;
-      box-shadow: 0 4px 10px rgba(76, 255, 76, 0.5);
-      transition: all 0.2s ease;
+      background-color: #4cff4c; color: black; font-weight: bold;
+      padding: 12px 30px; border: none; border-radius: 8px;
+      cursor: pointer; font-size: 1.1em; margin-top: 25px;
+      box-shadow: 0 4px 10px rgba(76, 255, 76, 0.5); transition: all 0.2s ease;
     }
 
     /* ---------------------- SWITCH DOT STYLES ---------------------- */
     #switch-dot {
-      position: fixed;
-      bottom: 120px; /* Positioned above the main scan hint */
-      left: 50%;
-      transform: translateX(-50%);
-      width: 50px; /* Slightly larger for image */
-      height: 50px; /* Slightly larger for image */
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.3); /* Semi-transparent white */
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
-      border: 2px solid white;
-      display: flex; /* Use flexbox to center the image */
-      justify-content: center;
-      align-items: center;
-      cursor: pointer;
-      z-index: 10;
-      display: none; /* Initially hidden */
-      overflow: hidden; /* Hide overflow for the image */
+      position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%);
+      width: 50px; height: 50px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3); backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px); border: 2px solid white;
+      display: flex; justify-content: center; align-items: center;
+      cursor: pointer; z-index: 10; display: none; overflow: hidden;
       transition: background-color 0.2s;
     }
-    #switch-dot:hover {
-      background: rgba(255, 255, 255, 0.5);
-    }
-    /* Style for the image inside the switch dot */
-    #switch-preview-img {
-      width: 100%; /* Make image fill the dot */
-      height: 100%;
-      object-fit: cover; /* Cover the area, cropping if necessary */
-      border-radius: 50%; /* Keep image circular */
-    }
+    #switch-dot:hover { background: rgba(255, 255, 255, 0.5); }
+    #switch-preview-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
     
     /* ---------------------- 2. SCANNER OVERLAY (Minimal Viewfinder) ---------------------- */
     #scanner-overlay {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      width: 220px; 
-      height: 220px;
-      transform: translate(-50%, -50%);
-      border: 2px solid #4cff4c; 
-      border-radius: 4px; 
-      box-shadow: 0 0 10px rgba(76, 255, 76, 0.7);
-      pointer-events: none;
-      z-index: 5;
+      position: fixed; top: 50%; left: 50%; width: 220px; height: 220px;
+      transform: translate(-50%, -50%); border: 2px solid #4cff4c; border-radius: 4px; 
+      box-shadow: 0 0 10px rgba(76, 255, 76, 0.7); pointer-events: none; z-index: 5;
     }
 
     /* ---------------------- 3. SCAN HINT (Fully Transparent Background) ---------------------- */
     #scan-hint {
-      position: fixed;
-      bottom: 20px; 
-      left: 50%;
-      transform: translateX(-50%);
-      
-      background: transparent; 
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      
-      border-radius: 16px;
-      padding: 15px 25px;
-      
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      z-index: 10;
-      color: white;
-      font-weight: 500;
-      text-align: center;
-      box-shadow: none; 
-      max-width: 80vw;
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+      border-radius: 16px; padding: 15px 25px; display: flex; flex-direction: column;
+      align-items: center; gap: 10px; z-index: 10; color: white; font-weight: 500;
+      text-align: center; box-shadow: none; max-width: 80vw;
     }
 
-    #scan-text {
-        font-size: 1em;
-        font-weight: 700;
-        margin-bottom: 5px;
-        text-shadow: 0px 0px 4px black, 0px 0px 4px black; 
-    }
-
-    #target-preview {
-      width: 80px;
-      height: auto;
-      border: 1px solid #777;
-      border-radius: 4px;
-      opacity: 0.8;
-      display: block;
-    }
+    #scan-text { font-size: 1em; font-weight: 700; margin-bottom: 5px; text-shadow: 0px 0px 4px black, 0px 0px 4px black; }
+    #target-preview { width: 80px; height: auto; border: 1px solid #777; border-radius: 4px; opacity: 0.8; display: block; }
   </style>
 </head>
 
@@ -194,7 +94,7 @@
   <div id="scanner-overlay"></div>
 
   <a-scene
-    mindar-image="imageTargetSrc: assets/mind/targets1.mind; autoStart: true; missTolerance: 1;" 
+    mindar-image="imageTargetSrc: assets/mind/targets.mind; autoStart: true; missTolerance: 1;" 
     embedded
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: true"
@@ -206,17 +106,16 @@
       <video id="video101" src="assets/videos/video101.mp4" preload="auto" playsinline webkit-playsinline autoplay muted loop></video>
       <video id="video102" src="assets/videos/video102.mp4" preload="auto" playsinline webkit-playsinline autoplay muted loop></video>
       
-      <audio id="audioSong" src="assets/videos/Joha.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
+      <audio id="audioJoha" src="assets/videos/Joha.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
+      <audio id="audioEssence" src="assets/videos/Essesnce.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
     </a-assets>
 
-    <a-entity mindar-image-target="targetIndex: 0">
-      <a-video
-        src="#video101"
-        width="1" 
-        height="1"
-        position="0 0 0"
-        id="ar-video-plane">
-      </a-video>
+    <a-entity mindar-image-target="targetIndex: 0" id="target-joha" visible="false">
+      <a-video src="#video101" width="1" height="1" position="0 0 0" id="video-plane-0"></a-video>
+    </a-entity>
+    
+    <a-entity mindar-image-target="targetIndex: 1" id="target-essence" visible="false">
+      <a-video src="#video102" width="1" height="1" position="0 0 0" id="video-plane-1"></a-video>
     </a-entity>
 
     <a-camera look-controls="enabled: false"></a-camera>
@@ -224,27 +123,34 @@
 
   <script>
     // --- State Variables ---
-    let savedTime = 0;
-    let currentExperienceIndex = 0; // 0 for Joha, 1 for Essence
+    let savedTimeJoha = 0;
+    let savedTimeEssence = 0;
+    let currentFilterIndex = 0; // 0: Joha, 1: Essence
     
-    // Define the content data for switching
-    const experienceData = [
-      { index: 0, song: 'Joha.mp3', title: 'Joha', videoId: 'video101', targetImg: 'targets1.jpg' },
-      { index: 1, song: 'Essesnce.mp3', title: 'Essence', videoId: 'video102', targetImg: 'targets2.jpg' } 
-    ];
+    // Define the AR/Media/UI mappings
+    const mediaData = {
+        0: { audio: 'audioJoha', video: 'video101', title: 'Joha', img: 'targets1.jpg', savedTime: 'savedTimeJoha' },
+        1: { audio: 'audioEssence', video: 'video102', title: 'Essence', img: 'targets2.jpg', savedTime: 'savedTimeEssence' }
+    };
 
     // --- DOM Elements ---
     const loadingScreen = document.getElementById("loading-screen");
     const startButton = document.getElementById("start-button");
     const switchDot = document.getElementById("switch-dot");
-    const switchPreviewImg = document.getElementById("switch-preview-img"); // NEW: Image inside the dot
+    const switchPreviewImg = document.getElementById("switch-preview-img");
     const scanText = document.getElementById("scan-text");
     const targetPreview = document.getElementById("target-preview");
     const scannerOverlay = document.getElementById("scanner-overlay");
-    const arVideoPlane = document.getElementById("ar-video-plane"); 
+    
+    // Media and Entity elements
+    const audioJoha = document.getElementById("audioJoha");
+    const audioEssence = document.getElementById("audioEssence");
     const video101 = document.getElementById("video101");
     const video102 = document.getElementById("video102");
-    const audioSong = document.getElementById("audioSong");
+    const videoPlane0 = document.getElementById("video-plane-0");
+    const videoPlane1 = document.getElementById("video-plane-1");
+    const targetJohaEntity = document.getElementById("target-joha");
+    const targetEssenceEntity = document.getElementById("target-essence");
     const scene = document.querySelector("a-scene");
 
     // --- CRITICAL JAVASCRIPT FIX FOR SCROLLING ---
@@ -255,47 +161,114 @@
     window.addEventListener('load', fixMobileHeight);
     window.addEventListener('resize', fixMobileHeight);
     // ---------------------------------------------
+    
+    // --- CORE MEDIA CONTROL ---
 
-    // --- CORE SWITCHING LOGIC ---
+    const startMedia = (targetIndex) => {
+      // Get data for the specific filter that is CURRENTLY ACTIVE
+      const filterData = mediaData[currentFilterIndex]; 
+      const audioElement = document.getElementById(filterData.audio);
+      const videoElement = document.getElementById(filterData.video);
+      
+      // Determine which AR entity is currently being tracked (0 or 1)
+      const currentTargetEntity = targetIndex === 0 ? targetJohaEntity : targetEssenceEntity;
+      const otherTargetEntity = targetIndex === 0 ? targetEssenceEntity : targetJohaEntity;
+
+      // Ensure the plane's video source matches the active filter's video
+      const currentVideoPlane = targetIndex === 0 ? videoPlane0 : videoPlane1;
+      currentVideoPlane.setAttribute('src', `#${filterData.video}`);
+      
+      // Hide the other AR entity (only one should ever be visible)
+      otherTargetEntity.setAttribute('visible', false);
+      currentTargetEntity.setAttribute('visible', true);
+      
+      // Stop the other song if it was playing (critical for simultaneous tracking)
+      const otherAudio = currentFilterIndex === 0 ? audioEssence : audioJoha;
+      if (!otherAudio.paused) {
+          otherAudio.pause();
+          if (currentFilterIndex === 0) savedTimeEssence = otherAudio.currentTime;
+          else savedTimeJoha = otherAudio.currentTime;
+      }
+
+      // Resume correct song and video
+      const savedTime = currentFilterIndex === 0 ? savedTimeJoha : savedTimeEssence;
+      audioElement.currentTime = savedTime;
+      videoElement.play().catch(()=>{});
+      audioElement.play().catch(()=>{});
+      
+      // Update UI
+      scanText.innerHTML = `🎶 **Playing: ${filterData.title}** | Keep artwork in view.`;
+      scannerOverlay.style.display = "none";
+      targetPreview.style.display = "none";
+    };
+
+    const pauseMedia = (targetIndex) => {
+      const filterData = mediaData[currentFilterIndex];
+      const audioElement = document.getElementById(filterData.audio);
+      const videoElement = document.getElementById(filterData.video);
+
+      // Save time before pausing
+      if (currentFilterIndex === 0) {
+          savedTimeJoha = audioElement.currentTime;
+      } else {
+          savedTimeEssence = audioElement.currentTime;
+      }
+      
+      // Pause media and hide entity
+      videoElement.pause();
+      audioElement.pause();
+      
+      // Hide the entity related to the target that was just lost
+      if (targetIndex === 0) targetJohaEntity.setAttribute('visible', false);
+      else targetEssenceEntity.setAttribute('visible', false);
+
+      // Update UI to default scanning mode
+      scanText.innerHTML = "Align the viewfinder with your artwork:";
+      scannerOverlay.style.display = "block";
+      targetPreview.style.display = "block";
+    };
+
+    // --- FILTER SWITCHING LOGIC ---
     const switchExperience = () => {
-      // 1. Pause all media and reset time for the experience being left
-      audioSong.pause();
+      // 1. Pause current media and save time immediately
+      if (!audioJoha.paused) savedTimeJoha = audioJoha.currentTime;
+      if (!audioEssence.paused) savedTimeEssence = audioEssence.currentTime;
+      audioJoha.pause();
+      audioEssence.pause();
       video101.pause();
       video102.pause();
-      savedTime = 0; // Reset saved time when switching filter
 
-      // 2. Cycle the index
-      currentExperienceIndex = 1 - currentExperienceIndex;
-      const data = experienceData[currentExperienceIndex]; // Currently active filter
-      const nextData = experienceData[1 - currentExperienceIndex]; // Filter to switch TO
+      // 2. Cycle the filter index
+      currentFilterIndex = 1 - currentFilterIndex;
+      const data = mediaData[currentFilterIndex]; // Filter to switch TO
+      const nextData = mediaData[1 - currentFilterIndex]; // Filter to show on button
 
-      // 3. Update the AR video source and audio source
-      arVideoPlane.setAttribute('src', `#${data.videoId}`);
-      audioSong.setAttribute('src', `assets/videos/${data.song}`);
-      audioSong.load(); // Load the new song file
-
-      // 4. Update UI prompt: targetPreview image (for scan hint) and switch dot image (for next filter)
-      targetPreview.setAttribute('src', `assets/mind/${data.targetImg}`); // Main preview shows active filter's target
-      switchPreviewImg.setAttribute('src', `assets/mind/${nextData.targetImg}`); // Dot shows NEXT filter's target
+      // 3. Update UI prompt: targetPreview image (for scan hint) and switch dot image (for next filter)
+      targetPreview.setAttribute('src', `assets/mind/${data.img}`); 
+      switchPreviewImg.setAttribute('src', `assets/mind/${nextData.img}`); 
       scanText.innerHTML = `Filter set to **${data.title}**. Align the viewfinder with your artwork:`;
+
+      // 4. Reset AR visibility state
+      targetJohaEntity.setAttribute('visible', false);
+      targetEssenceEntity.setAttribute('visible', false);
+      scannerOverlay.style.display = "block";
+      targetPreview.style.display = "block";
     };
 
     // --- START BUTTON LOGIC (Handles Media Unlock and Hides Loader) ---
     startButton.addEventListener("click", () => {
-      // 1. Media Unlock: Play and pause to satisfy Autoplay Policy
-      video101.play().catch(()=>{});
-      video101.pause(); 
-      video102.play().catch(()=>{});
-      video102.pause(); 
-      audioSong.load();
-      audioSong.play().catch(()=>{});
-      audioSong.pause(); 
+      // Unlock all media
+      [video101, video102, audioJoha, audioEssence].forEach(media => {
+        media.play().catch(()=>{});
+        media.pause(); 
+        media.load();
+      });
       
-      // 2. Hide Loading Screen
+      // Hide Loading Screen
       loadingScreen.style.opacity = "0";
       setTimeout(() => { 
           loadingScreen.style.display = "none";
-          switchDot.style.display = 'flex'; // Show the switch button (using flex to center image)
+          switchDot.style.display = 'flex'; // Show the switch button
       }, 500); 
     });
 
@@ -303,44 +276,31 @@
     scene.addEventListener("renderstart", () => {
         video101.load();
         video102.load();
-        // Set the initial switch dot image to the *next* filter (Essence)
-        switchPreviewImg.setAttribute('src', `assets/mind/${experienceData[1].targetImg}`); 
-        // Set the initial scan hint target preview to the *current* filter (Joha)
-        targetPreview.setAttribute('src', `assets/mind/${experienceData[0].targetImg}`);
+        // Set initial UI elements
+        switchPreviewImg.setAttribute('src', `assets/mind/${mediaData[1].img}`); 
+        targetPreview.setAttribute('src', `assets/mind/${mediaData[0].img}`);
     });
     
     // --- AR TRACKING HANDLERS ---
     
-    // Target found handler (START AR VIDEO AND SONG)
-    scene.addEventListener("targetFound", () => {
-      const currentVideo = document.getElementById(experienceData[currentExperienceIndex].videoId);
-
-      // Start AR Video and Music from saved position
-      currentVideo.play().catch(()=>{});
-      audioSong.currentTime = savedTime; 
-      audioSong.play().catch(()=>{});
-      
-      // Update UI
-      scanText.innerHTML = `🎶 Playing: ${experienceData[currentExperienceIndex].title} | Keep artwork in view.`;
-      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
-      targetPreview.style.display = "none"; // Hide main preview when content is found
-      scannerOverlay.style.display = "none";
+    // Target found handler 
+    scene.addEventListener("targetFound", (event) => {
+        const targetIndex = event.detail.index; // 0 or 1
+        
+        // Only start media if the detected target is the one we want to track
+        if (targetIndex === 0 || targetIndex === 1) {
+            startMedia(targetIndex);
+        }
     });
 
-    // Target lost handler (PAUSE AR VIDEO AND SONG)
-    scene.addEventListener("targetLost", () => {
-      const currentVideo = document.getElementById(experienceData[currentExperienceIndex].videoId);
-      
-      // Pause AR Video and Music
-      currentVideo.pause();
-      savedTime = audioSong.currentTime;
-      audioSong.pause();
-      
-      // Update UI
-      scanText.innerHTML = "Align the viewfinder with your artwork:";
-      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
-      targetPreview.style.display = "block"; // Show main preview when content is lost
-      scannerOverlay.style.display = "block";
+    // Target lost handler
+    scene.addEventListener("targetLost", (event) => {
+        const targetIndex = event.detail.index; // 0 or 1
+        
+        // Pause the media related to the lost target
+        if (targetIndex === 0 || targetIndex === 1) {
+            pauseMedia(targetIndex);
+        }
     });
 
     // Attach Switch Dot Listener
