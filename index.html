@@ -3,59 +3,144 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WebAR Experience - FINAL Dual Physical Targets</title>
+  <title>WebAR Experience - FINAL with Tap to Start</title>
 
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   
   <style>
     /* ---------------------- BASE STYLES - FINAL NO-SCROLL GUARANTEE ---------------------- */
-    html { background: black; height: 100%; }
+    
+    html {
+      background: black;
+      height: 100%;
+    }
+    
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      position: fixed; top: 0; left: 0; overflow: hidden;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      position: fixed; 
+      top: 0;
+      left: 0;
+      overflow: hidden;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
-    a-scene { width: 100vw !important; height: 100vh !important; position: fixed !important; top: 0; left: 0; }
-    
+    a-scene {
+      width: 100vw !important;
+      height: 100vh !important;
+      position: fixed !important;
+      top: 0;
+      left: 0;
+    }
+
     /* ---------------------- 1. LOADING SCREEN ---------------------- */
     #loading-screen {
-      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-      background: rgba(0, 0, 0, 0.95); color: white;
-      display: flex; flex-direction: column; justify-content: center; align-items: center;
-      z-index: 9999; transition: opacity 0.5s ease-out;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.95);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out;
     }
-    .spinner { width: 50px; height: 50px; border: 5px solid rgba(255,255,255,0.2); border-top-color: #4cff4c; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255,255,255,0.2);
+      border-top-color: #4cff4c;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ---------------------- START BUTTON STYLES ---------------------- */
     #start-button {
-      background-color: #4cff4c; color: black; font-weight: bold;
-      padding: 12px 30px; border: none; border-radius: 8px;
-      cursor: pointer; font-size: 1.1em; margin-top: 25px;
-      box-shadow: 0 4px 10px rgba(76, 255, 76, 0.5); transition: all 0.2s ease;
+      background-color: #4cff4c;
+      color: black;
+      font-weight: bold;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1em;
+      margin-top: 25px;
+      box-shadow: 0 4px 10px rgba(76, 255, 76, 0.5);
+      transition: all 0.2s ease;
     }
-
+    #start-button:hover {
+      background-color: #66ff66;
+      transform: translateY(-1px);
+    }
+    
     /* ---------------------- 2. SCANNER OVERLAY (Minimal Viewfinder) ---------------------- */
     #scanner-overlay {
-      position: fixed; top: 50%; left: 50%; width: 220px; height: 220px;
-      transform: translate(-50%, -50%); border: 2px solid #4cff4c; border-radius: 4px; 
-      box-shadow: 0 0 10px rgba(76, 255, 76, 0.7); pointer-events: none; z-index: 5;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 220px; 
+      height: 220px;
+      transform: translate(-50%, -50%);
+      border: 2px solid #4cff4c; 
+      border-radius: 4px; 
+      box-shadow: 0 0 10px rgba(76, 255, 76, 0.7);
+      pointer-events: none;
+      z-index: 5;
     }
 
     /* ---------------------- 3. SCAN HINT (Fully Transparent Background) ---------------------- */
     #scan-hint {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
-      border-radius: 16px; padding: 15px 25px; display: flex; flex-direction: column;
-      align-items: center; gap: 10px; z-index: 10; color: white; font-weight: 500;
-      text-align: center; box-shadow: none; max-width: 80vw;
+      position: fixed;
+      bottom: 20px; 
+      left: 50%;
+      transform: translateX(-50%);
+      
+      background: transparent; 
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      
+      border-radius: 16px;
+      padding: 15px 25px;
+      
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      color: white;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: none; 
+      max-width: 80vw;
     }
 
-    #scan-text { font-size: 1em; font-weight: 700; margin-bottom: 5px; text-shadow: 0px 0px 4px black, 0px 0px 4px black; }
-    #target-preview { width: 80px; height: auto; border: 1px solid #777; border-radius: 4px; opacity: 0.8; display: block; }
+    #scan-text {
+        font-size: 1em;
+        font-weight: 700;
+        margin-bottom: 5px;
+        text-shadow: 0px 0px 4px black, 0px 0px 4px black; 
+    }
+
+    #target-preview {
+      width: 80px;
+      height: auto;
+      border: 1px solid #777;
+      border-radius: 4px;
+      opacity: 0.8;
+      display: block;
+    }
   </style>
 </head>
 
@@ -70,13 +155,13 @@
 
   <div id="scan-hint">
     <span id="scan-text">Align the viewfinder with your artwork:</span>
-    <img id="target-preview" src="assets/mind/targets1.jpg" alt="Target Preview">
+    <img id="target-preview" src="assets/mind/targets2.jpg" alt="Target Preview">
   </div>
 
   <div id="scanner-overlay"></div>
 
   <a-scene
-    mindar-image="imageTargetSrc: assets/mind/targets.mind; autoStart: true; missTolerance: 1;" 
+    mindar-image="imageTargetSrc: assets/mind/targets2.mind; autoStart: true; missTolerance: 1;" 
     embedded
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: true"
@@ -85,47 +170,44 @@
     ar-modes="immersive-ar">
 
     <a-assets>
-      <video id="video101" src="assets/videos/video101.mp4" preload="auto" playsinline webkit-playsinline autoplay muted loop></video>
-      <video id="video102" src="assets/videos/video102.mp4" preload="auto" playsinline webkit-playsinline autoplay muted loop></video>
-      
-      <audio id="audioJoha" src="assets/videos/Joha.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
-      <audio id="audioEssence" src="assets/videos/Essesnce.mp3" preload="auto" playsinline webkit-playsinline loop></audio>
+      <video id="video101" src="assets/videos/video102.mp4" 
+             preload="auto"
+             playsinline
+             webkit-playsinline
+             autoplay
+             muted
+             loop>
+      </video>
+      <audio id="audioSong" src="assets/videos/Essence.mp3" 
+             preload="auto"
+             playsinline
+             webkit-playsinline
+             loop>
+      </audio>
     </a-assets>
 
-    <a-entity mindar-image-target="targetIndex: 0" id="target-joha" visible="false">
-      <a-video src="#video101" width="1" height="1" position="0 0 0"></a-video>
-    </a-entity>
-    
-    <a-entity mindar-image-target="targetIndex: 1" id="target-essence" visible="false">
-      <a-video src="#video102" width="1" height="1" position="0 0 0"></a-video>
+    <a-entity mindar-image-target="targetIndex: 0">
+      <a-video
+        src="#video101"
+        width="1" 
+        height="1"
+        position="0 0 0">
+      </a-video>
     </a-entity>
 
     <a-camera look-controls="enabled: false"></a-camera>
   </a-scene>
 
   <script>
-    // --- State Variables ---
-    const mediaData = {
-        0: { audio: 'audioJoha', video: 'video101', title: 'Asake (Joha)', img: 'targets1.jpg' },
-        1: { audio: 'audioEssence', video: 'video102', title: 'Wizkid (Essence)', img: 'targets2.jpg' }
-    };
-    
-    // Independent saved time for each song
-    let savedTimeJoha = 0;
-    let savedTimeEssence = 0;
+    let savedTime = 0;
 
-    // --- DOM Elements ---
     const loadingScreen = document.getElementById("loading-screen");
-    const startButton = document.getElementById("start-button");
+    const startButton = document.getElementById("start-button"); // New variable
     const scanText = document.getElementById("scan-text");
     const targetPreview = document.getElementById("target-preview");
     const scannerOverlay = document.getElementById("scanner-overlay");
-    const audioJoha = document.getElementById("audioJoha");
-    const audioEssence = document.getElementById("audioEssence");
-    const video101 = document.getElementById("video101");
-    const video102 = document.getElementById("video102");
-    const targetJohaEntity = document.getElementById("target-joha");
-    const targetEssenceEntity = document.getElementById("target-essence");
+    const video = document.getElementById("video101");
+    const audioSong = document.getElementById("audioSong");
     const scene = document.querySelector("a-scene");
 
     // --- CRITICAL JAVASCRIPT FIX FOR SCROLLING ---
@@ -137,114 +219,52 @@
     window.addEventListener('resize', fixMobileHeight);
     // ---------------------------------------------
 
-    // --- Media Control Functions ---
-
-    const startMedia = (targetIndex) => {
-      const data = mediaData[targetIndex];
-      let audio, video, savedTimeVar;
-      
-      if (targetIndex === 0) { // Asake (Joha)
-        audio = audioJoha;
-        video = video101;
-        savedTimeVar = savedTimeJoha;
-        targetEssenceEntity.setAttribute('visible', false);
-        targetJohaEntity.setAttribute('visible', true);
-      } else { // Wizkid (Essence)
-        audio = audioEssence;
-        video = video102;
-        savedTimeVar = savedTimeEssence;
-        targetJohaEntity.setAttribute('visible', false);
-        targetEssenceEntity.setAttribute('visible', true);
-      }
-      
-      // Stop the other song if it was playing 
-      const otherAudio = targetIndex === 0 ? audioEssence : audioJoha;
-      if (!otherAudio.paused) {
-          otherAudio.pause();
-          if (targetIndex === 0) savedTimeEssence = otherAudio.currentTime;
-          else savedTimeJoha = otherAudio.currentTime;
-      }
-      
-      // Resume playback
-      audio.currentTime = savedTimeVar;
-      video.play().catch(()=>{});
-      audio.play().catch(()=>{});
-      
-      // Update UI
-      scanText.innerHTML = `🎶 **Playing: ${data.title}** | Keep artwork in view.`;
-      targetPreview.style.display = "none";
-      scannerOverlay.style.display = "none";
-    };
-
-    const pauseMedia = (targetIndex) => {
-      let audio;
-
-      if (targetIndex === 0) { 
-        audio = audioJoha;
-        savedTimeJoha = audio.currentTime; 
-        video101.pause();
-        targetJohaEntity.setAttribute('visible', false);
-      } else { 
-        audio = audioEssence;
-        savedTimeEssence = audio.currentTime; 
-        video102.pause();
-        targetEssenceEntity.setAttribute('visible', false);
-      }
-
-      audio.pause();
-      
-      // Update UI to default scanning mode
-      scanText.innerHTML = "Align the viewfinder with your artwork:";
-      targetPreview.style.display = "block";
-      scannerOverlay.style.display = "block";
-    };
-
-
-    // --- START BUTTON LOGIC (Handles Media Unlock and Hides Loader) ---
+    // --- NEW START BUTTON LOGIC (Handles Media Unlock and Hides Loader) ---
     startButton.addEventListener("click", () => {
-      // Unlock all media
-      [video101, video102, audioJoha, audioEssence].forEach(media => {
-        media.play().catch(()=>{});
-        media.pause(); 
-        media.load();
-      });
+      // 1. Media Unlock: Play and pause to satisfy Autoplay Policy
+      video.play().catch(()=>{});
+      video.pause(); 
+      audioSong.load();
+      audioSong.play().catch(()=>{});
+      audioSong.pause(); 
       
-      // Hide Loading Screen
+      // 2. Hide Loading Screen
       loadingScreen.style.opacity = "0";
       setTimeout(() => { 
           loadingScreen.style.display = "none";
+          // Start MindAR after hiding loader, though autoStart is already true
       }, 500); 
+
+      // We remove the old document.body click listener as the button handles media unlock now
     });
 
-    // Initial setup on scene render (after MindAR is ready)
+    // Hide loader when scene is ready (initial scene load)
     scene.addEventListener("renderstart", () => {
-        video101.load();
-        video102.load();
-        
-        // Ensure initial preview is set to the first target (Asake)
-        targetPreview.setAttribute('src', `assets/mind/${mediaData[0].img}`);
-    });
-    
-    // --- AR TRACKING HANDLERS ---
-    
-    // Target found handler 
-    scene.addEventListener("targetFound", (event) => {
-        const targetIndex = event.detail.index; // 0 or 1
-        
-        startMedia(targetIndex);
-
-        // Update target preview image to the found target's image
-        targetPreview.setAttribute('src', `assets/mind/${mediaData[targetIndex].img}`);
+        video.load();
     });
 
-    // Target lost handler
-    scene.addEventListener("targetLost", (event) => {
-        const targetIndex = event.detail.index; // 0 or 1
-        
-        pauseMedia(targetIndex);
-        
-        // Update the target preview to the image of the target that was just lost
-        targetPreview.setAttribute('src', `assets/mind/${mediaData[targetIndex].img}`);
+    // Target found handler (START AR VIDEO AND SONG)
+    scene.addEventListener("targetFound", () => {
+      video.play().catch(()=>{});
+      audioSong.currentTime = savedTime; 
+      audioSong.play().catch(()=>{});
+      
+      scanText.innerHTML = "🎶 Playing: Essence | Keep artwork in view.";
+      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
+      targetPreview.style.display = "none";
+      scannerOverlay.style.display = "none";
+    });
+
+    // Target lost handler (PAUSE AR VIDEO AND SONG)
+    scene.addEventListener("targetLost", () => {
+      video.pause();
+      savedTime = audioSong.currentTime;
+      audioSong.pause();
+      
+      scanText.innerHTML = "Align the viewfinder with your artwork:";
+      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
+      targetPreview.style.display = "block";
+      scannerOverlay.style.display = "block";
     });
   </script>
 
