@@ -3,21 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WebAR Experience</title>
+  <title>WebAR Experience - FINAL AR + Music</title>
 
-  <!-- A-Frame + MindAR -->
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-
+  
   <style>
+    /* ---------------------- BASE STYLES - FINAL NO-SCROLL GUARANTEE ---------------------- */
+    
+    html {
+      background: black;
+      height: 100%;
+    }
+    
     html, body {
       margin: 0;
       padding: 0;
-      overflow: hidden;
       width: 100%;
       height: 100%;
-      background: black;
+      position: fixed; 
+      top: 0;
+      left: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
 
     a-scene {
@@ -28,121 +38,140 @@
       left: 0;
     }
 
-    /* Loading screen */
+    /* ---------------------- 1. LOADING SCREEN ---------------------- */
     #loading-screen {
       position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
-      background: black;
+      background: rgba(0, 0, 0, 0.95);
       color: white;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      z-index: 999;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out;
     }
 
     .spinner {
-      width: 45px;
-      height: 45px;
-      border: 4px solid rgba(255,255,255,0.3);
-      border-top-color: white;
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255,255,255,0.2);
+      border-top-color: #4cff4c;
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 15px;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
     }
-
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Scan hint */
+    /* ---------------------- 2. SCANNER OVERLAY (Minimal Viewfinder) ---------------------- */
+    #scanner-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 220px; 
+      height: 220px;
+      transform: translate(-50%, -50%);
+      border: 2px solid #4cff4c; 
+      border-radius: 4px; 
+      box-shadow: 0 0 10px rgba(76, 255, 76, 0.7);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* ---------------------- 3. SCAN HINT (Fully Transparent Background) ---------------------- */
     #scan-hint {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 20px; 
+      left: 50%;
+      transform: translateX(-50%);
+      
+      background: transparent; 
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      
+      border-radius: 16px;
+      padding: 15px 25px;
+      
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 10px;
       z-index: 10;
       color: white;
-      font-weight: 600;
-      text-shadow: 0px 0px 6px black;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: none; 
+      max-width: 80vw;
+    }
+
+    #scan-text {
+        font-size: 1em;
+        font-weight: 700;
+        margin-bottom: 5px;
+        text-shadow: 0px 0px 4px black, 0px 0px 4px black; 
     }
 
     #target-preview {
       width: 80px;
       height: auto;
-      border: 2px solid #4cff4c;
-      border-radius: 6px;
-      opacity: 0.7;
-      display: inline-block;
-    }
-
-    /* Scanner overlay */
-    #scanner-overlay {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      width: 140px;
-      height: 140px;
-      transform: translate(-50%, -50%);
-      border: 2px dashed #4cff4c;
-      border-radius: 10px;
-      box-shadow: 0 0 20px rgba(76,255,76,0.6);
-      background: url('assets/mind/targets1.jpg') center/contain no-repeat;
-      opacity: 0.5;
-      animation: pulse 1.2s infinite;
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 10px rgba(76,255,76,0.3); transform: translate(-50%, -50%) scale(1);}
-      50% { box-shadow: 0 0 25px rgba(76,255,76,0.7); transform: translate(-50%, -50%) scale(1.05);}
-      100% { box-shadow: 0 0 10px rgba(76,255,76,0.3); transform: translate(-50%, -50%) scale(1);}
+      border: 1px solid #777;
+      border-radius: 4px;
+      opacity: 0.8;
+      display: block;
     }
   </style>
 </head>
 
 <body>
-  <!-- Loading screen -->
+
   <div id="loading-screen">
     <div class="spinner"></div>
-    <div>Loading AR Experience…</div>
-    <small style="opacity:0.7; margin-top:6px;">Allow camera access</small>
+    <div style="font-size: 1.2em;">**Loading AR Experience...**</div>
+    <small style="opacity:0.6; margin-top:6px;">Waiting for camera access...</small>
   </div>
 
-  <!-- Scan hint -->
   <div id="scan-hint">
-    <span id="scan-text">Scanning for target…</span>
+    <span id="scan-text">Align the viewfinder with your artwork:</span>
     <img id="target-preview" src="assets/mind/targets1.jpg" alt="Target Preview">
   </div>
 
-  <!-- Scanner overlay -->
   <div id="scanner-overlay"></div>
 
-  <!-- AR Scene -->
   <a-scene
-    mindar-image="imageTargetSrc: assets/mind/targets1.mind; uiScanning: no;"
+    mindar-image="imageTargetSrc: assets/mind/targets1.mind; autoStart: true; missTolerance: 1;" 
     embedded
-    color-space="sRGB"
-    renderer="colorManagement: true; physicallyCorrectLights: true;"
     vr-mode-ui="enabled: false"
-    device-orientation-permission-ui="enabled: true">
+    device-orientation-permission-ui="enabled: true"
+    color-space="sRGB"                                       
+    renderer="alpha: true; antialias: true; colorManagement: true;"
+    ar-modes="immersive-ar">
 
     <a-assets>
-      <video id="video101" src="assets/videos/video101.mp4" preload="auto" loop autoplay playsinline muted webkit-playsinline></video>
+      <video id="video101" src="assets/videos/video101.mp4" 
+             preload="auto"
+             playsinline
+             webkit-playsinline
+             autoplay
+             muted
+             loop>
+      </video>
+      <audio id="audioSong" src="assets/videos/Joha.mp3" 
+             preload="auto"
+             playsinline
+             webkit-playsinline
+             loop>
+      </audio>
     </a-assets>
 
     <a-entity mindar-image-target="targetIndex: 0">
       <a-video
         src="#video101"
-        position="0 0 0"
-        rotation="0 0 0"
-        autoplay
-        muted>
+        width="1" 
+        height="1"
+        position="0 0 0">
       </a-video>
     </a-entity>
 
@@ -150,40 +179,76 @@
   </a-scene>
 
   <script>
+    // Global variable to store song playback time
+    let savedTime = 0;
+
     const loadingScreen = document.getElementById("loading-screen");
     const scanText = document.getElementById("scan-text");
     const targetPreview = document.getElementById("target-preview");
     const scannerOverlay = document.getElementById("scanner-overlay");
-    const video = document.getElementById("video101");
-    const scene = document.querySelector('a-scene');
+    const video = document.getElementById("video101"); // Your AR video element
+    const audioSong = document.getElementById("audioSong"); // Your music element
+    const scene = document.querySelector("a-scene");
 
-    // First-tap autoplay for mobile
-    document.body.addEventListener('click', () => {
+    // --- CRITICAL JAVASCRIPT FIX FOR SCROLLING ---
+    const fixMobileHeight = () => {
+      document.documentElement.style.height = `${window.innerHeight}px`;
+      document.body.style.height = `${window.innerHeight}px`;
+    };
+    window.addEventListener('load', fixMobileHeight);
+    window.addEventListener('resize', fixMobileHeight);
+    // ---------------------------------------------
+
+    // Audio/Video Unlock Fix (Required for iOS/Android media policy)
+    document.body.addEventListener("click", () => {
+      // Unmute/play the AR video content
       video.play().catch(()=>{});
+      video.pause(); // Pause immediately so it only plays when the marker is seen
+
+      // Preload and prepare the song
+      audioSong.load();
+      audioSong.play().catch(()=>{});
+      audioSong.pause(); // Pause immediately so it only plays when the marker is seen
     }, { once: true });
 
-    // Hide loading screen when scene ready
+    // Hide loader when scene is ready
     scene.addEventListener("renderstart", () => {
-      loadingScreen.style.display = "none";
-      video.load(); // preload video
+      loadingScreen.style.opacity = "0";
+      setTimeout(() => { loadingScreen.style.display = "none"; }, 500); 
     });
 
-    // MindAR target events
+    // Target found handler (START AR VIDEO AND SONG)
     scene.addEventListener("targetFound", () => {
+      // 1. Start Visual AR Content (if not muted, it will play)
       video.play().catch(()=>{});
-      scanText.innerText = "Image detected!";
-      scanText.style.color = "#4cff4c";
+
+      // 2. Start Music
+      audioSong.currentTime = savedTime; // Restore saved position
+      audioSong.play().catch(()=>{});
+      
+      // 3. Update UI
+      scanText.innerHTML = "🎶 **Playing: Joha** | Keep artwork in view.";
+      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
       targetPreview.style.display = "none";
       scannerOverlay.style.display = "none";
     });
 
+    // Target lost handler (PAUSE AR VIDEO AND SONG)
     scene.addEventListener("targetLost", () => {
+      // 1. Pause Visual AR Content
       video.pause();
-      scanText.innerText = "Scanning for target…";
-      scanText.style.color = "white";
-      targetPreview.style.display = "inline-block";
+
+      // 2. Pause Music
+      savedTime = audioSong.currentTime; // Save current position
+      audioSong.pause();
+      
+      // 3. Update UI
+      scanText.innerHTML = "Align the viewfinder with your artwork:";
+      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
+      targetPreview.style.display = "block";
       scannerOverlay.style.display = "block";
     });
   </script>
+
 </body>
 </html>

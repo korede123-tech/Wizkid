@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>WebAR Experience - FINAL No-Scroll Guarantee</title>
+
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  
+  <style>
+    /* ---------------------- BASE STYLES - FINAL NO-SCROLL GUARANTEE ---------------------- */
+    
+    html {
+      /* Ensure the background is black to hide any momentary white flash */
+      background: black;
+      height: 100%; /* Height handled by position:fixed */
+    }
+    
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      /* CRITICAL FIX: Forces the entire document to be static, preventing scroll */
+      position: fixed; 
+      top: 0;
+      left: 0;
+      overflow: hidden; /* Redundant but good to keep */
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    a-scene {
+      width: 100vw !important;
+      height: 100vh !important;
+      position: fixed !important;
+      top: 0;
+      left: 0;
+    }
+
+    /* ---------------------- 1. LOADING SCREEN ---------------------- */
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.95);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255,255,255,0.2);
+      border-top-color: #4cff4c;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------------------- 2. SCANNER OVERLAY (Minimal Viewfinder) ---------------------- */
+    #scanner-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 220px; 
+      height: 220px;
+      transform: translate(-50%, -50%);
+      border: 2px solid #4cff4c; 
+      border-radius: 4px; 
+      box-shadow: 0 0 10px rgba(76, 255, 76, 0.7);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* ---------------------- 3. SCAN HINT (Fully Transparent Background) ---------------------- */
+    #scan-hint {
+      position: fixed;
+      bottom: 20px; 
+      left: 50%;
+      transform: translateX(-50%);
+      
+      background: transparent; 
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      
+      border-radius: 16px;
+      padding: 15px 25px;
+      
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      z-index: 10;
+      color: white;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: none; 
+      max-width: 80vw;
+    }
+
+    #scan-text {
+        font-size: 1em;
+        font-weight: 700;
+        margin-bottom: 5px;
+        text-shadow: 0px 0px 4px black, 0px 0px 4px black; 
+    }
+
+    #target-preview {
+      width: 80px;
+      height: auto;
+      border: 1px solid #777;
+      border-radius: 4px;
+      opacity: 0.8;
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading-screen">
+    <div class="spinner"></div>
+    <div style="font-size: 1.2em;">**Loading AR Experience...**</div>
+    <small style="opacity:0.6; margin-top:6px;">Waiting for camera access...</small>
+  </div>
+
+  <div id="scan-hint">
+    <span id="scan-text">Align the viewfinder with your artwork:</span>
+    <img id="target-preview" src="assets/mind/targets1.jpg" alt="Target Preview">
+  </div>
+
+  <div id="scanner-overlay"></div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: assets/mind/targets1.mind; autoStart: true; missTolerance: 1;" 
+    embedded
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: true"
+    color-space="sRGB"                                       
+    renderer="alpha: true; antialias: true; colorManagement: true;"
+    ar-modes="immersive-ar">
+
+    <a-assets>
+      <video id="video101" src="assets/videos/video101.mp4" 
+             preload="auto"
+             playsinline
+             webkit-playsinline
+             autoplay
+             muted
+             loop>
+      </video>
+    </a-assets>
+
+    <a-entity mindar-image-target="targetIndex: 0">
+      <a-video
+        src="#video101"
+        width="1" 
+        height="1"
+        position="0 0 0">
+      </a-video>
+    </a-entity>
+
+    <a-camera look-controls="enabled: false"></a-camera>
+  </a-scene>
+
+  <script>
+    const loadingScreen = document.getElementById("loading-screen");
+    const scanText = document.getElementById("scan-text");
+    const targetPreview = document.getElementById("target-preview");
+    const scannerOverlay = document.getElementById("scanner-overlay");
+    const video = document.getElementById("video101");
+    const scene = document.querySelector("a-scene");
+
+    // CRITICAL JAVASCRIPT FIX: We remove the complex height calculation 
+    // and rely on the aggressive CSS position: fixed rule.
+    // We only keep the event listeners needed for AR functionality.
+
+    // iPhone video unlock fix (Required for iOS)
+    document.body.addEventListener("click", () => {
+      video.play().catch(()=>{});
+    }, { once: true });
+
+    // Hide loader when scene is ready
+    scene.addEventListener("renderstart", () => {
+      loadingScreen.style.opacity = "0";
+      setTimeout(() => { loadingScreen.style.display = "none"; }, 500); 
+      video.load();
+    });
+
+    // Target found handler
+    scene.addEventListener("targetFound", () => {
+      video.play().catch(()=>{});
+      scanText.innerHTML = "✨ **Content Loaded!** Keep artwork in view.";
+      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
+      targetPreview.style.display = "none";
+      scannerOverlay.style.display = "none";
+    });
+
+    // Target lost handler
+    scene.addEventListener("targetLost", () => {
+      video.pause();
+      scanText.innerHTML = "Align the viewfinder with your artwork:";
+      document.getElementById("scan-hint").style.backgroundColor = 'transparent'; 
+      targetPreview.style.display = "block";
+      scannerOverlay.style.display = "block";
+    });
+  </script>
+
+</body>
+</html>
